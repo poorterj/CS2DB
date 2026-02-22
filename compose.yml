@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  # ---------------------------------------------------------
+  # 1. THE DATABASE: TimescaleDB
+  # ---------------------------------------------------------
+  db:
+    image: timescale/timescaledb:latest-pg16
+    container_name: timescaledb
+    restart: always
+    environment:
+      - POSTGRES_DB=cs2db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=password123
+      # REMOVED PGDATA line - it interferes with the standard image
+    ports:
+      - "5432:5432"
+    volumes:
+      # Use the standard PostgreSQL data path below
+      - ./data:/var/lib/postgresql/data 
+      - ./db_init:/docker-entrypoint-initdb.d
+
+  # ---------------------------------------------------------
+  # 2. THE APP: Python, C++, and MATLAB Environment
+  # ---------------------------------------------------------
+  app:
+    build: .  # Looks for the Dockerfile we just created
+    container_name: cs2db_app
+    volumes:
+      - .:/usr/src/app  # Syncs your code from Windows into the container
+    depends_on:
+      - db  # Ensures the database starts before the app
+    environment:
+      - DB_HOST=db
+      - DB_NAME=cs2db
+      - DB_USER=postgres
+      - DB_PASS=password123
+    stdin_open: true # Allows you to interact with the terminal
+    tty: true        # Allows you to interact with the terminal
